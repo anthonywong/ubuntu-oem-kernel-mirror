@@ -436,6 +436,11 @@ static void amd_sdw_update_slave_status_work(struct work_struct *work)
 	case ACP72_PCI_REV_ID:
 		amd_acp63_sdw_update_slave_status_work(amd_manager);
 		break;
+	case ACP7B_PCI_REV_ID:
+	case ACP7E_PCI_REV_ID:
+	case ACP7F_PCI_REV_ID:
+		amd_acp7x_sdw_update_slave_status_work(amd_manager);
+		break;
 	default:
 		dev_err(amd_manager->dev, "unexpected acp_rev 0x%x\n", amd_manager->acp_rev);
 		return;
@@ -477,6 +482,11 @@ static void amd_sdw_irq_thread(struct work_struct *work)
 	case ACP71_PCI_REV_ID:
 	case ACP72_PCI_REV_ID:
 		amd_acp63_sdw_irq_thread(amd_manager);
+		break;
+	case ACP7B_PCI_REV_ID:
+	case ACP7E_PCI_REV_ID:
+	case ACP7F_PCI_REV_ID:
+		amd_acp7x_sdw_irq_thread(amd_manager);
 		break;
 	default:
 		dev_err(amd_manager->dev, "unexpected acp_rev 0x%x\n", amd_manager->acp_rev);
@@ -656,6 +666,10 @@ static int amd_sdw_hw_init_ops(struct amd_sdw_manager *amd_manager)
 	case ACP71_PCI_REV_ID:
 	case ACP72_PCI_REV_ID:
 		return amd_acp63_sdw_hw_init_ops(amd_manager);
+	case ACP7B_PCI_REV_ID:
+	case ACP7E_PCI_REV_ID:
+	case ACP7F_PCI_REV_ID:
+		return amd_sdw_hw_init_ops_acp7x(amd_manager);
 	default:
 		return -EINVAL;
 	}
@@ -725,6 +739,34 @@ static int amd_sdw_manager_probe(struct platform_device *pdev)
 		amd_manager->num_dout_ports = AMD_ACP70_SDW_MAX_TX_PORTS;
 		amd_manager->num_din_ports = AMD_ACP70_SDW_MAX_RX_PORTS;
 		break;
+	case ACP7B_PCI_REV_ID:
+	case ACP7E_PCI_REV_ID:
+	case ACP7F_PCI_REV_ID: {
+		u32 sdw_gcap;
+
+		if (amd_manager->instance >= AMD_ACP7X_SDW_MAX_MANAGER_COUNT) {
+			dev_err(dev, "invalid ACP7x manager instance %d\n",
+				amd_manager->instance);
+			return -EINVAL;
+		}
+
+		/*
+		 * mmio must be set before reading capabilities; compute the
+		 * per-manager base using the ACP7B/7E/7F stride and set it early.
+		 */
+		amd_manager->mmio = amd_manager->acp_mmio +
+				    (amd_manager->instance * ACP7X_SDW_MANAGER_REG_OFFSET);
+		sdw_gcap = readl(amd_manager->mmio + ACP7X_SW_GLOBAL_CAPABILITIES);
+		amd_manager->num_dout_ports = sdw_gcap & ACP7X_SDW_NO_OF_TX_DATA_PORTS;
+		amd_manager->num_din_ports = (sdw_gcap & ACP7X_SDW_NO_OF_RX_DATA_PORTS) >> 4;
+		if (amd_manager->num_dout_ports != ACP7X_SDW_MAX_DAI / 2 ||
+		    amd_manager->num_din_ports != ACP7X_SDW_MAX_DAI / 2) {
+			dev_err(dev, "invalid ACP7x port count: tx %d, rx %d\n",
+				amd_manager->num_dout_ports, amd_manager->num_din_ports);
+			return -EINVAL;
+		}
+		break;
+	}
 	default:
 		dev_err(dev, "unsupported ACP revision: 0x%x\n", amd_manager->acp_rev);
 		return -EINVAL;
@@ -745,6 +787,13 @@ static int amd_sdw_manager_probe(struct platform_device *pdev)
 							    sizeof(int), GFP_KERNEL);
 		if (!amd_manager->port_offset_map)
 			return -ENOMEM;
+		break;
+	case ACP7B_PCI_REV_ID:
+	case ACP7E_PCI_REV_ID:
+	case ACP7F_PCI_REV_ID:
+		/* mmio already set in the port-count switch above */
+		amd_manager->bus.ops = &amd_acp7x_sdw_ops;
+		amd_manager->bus.port_ops = &amd_acp7x_sdw_port_ops;
 		break;
 	default:
 		dev_err(dev, "unsupported ACP revision: 0x%x\n", amd_manager->acp_rev);

@@ -505,6 +505,13 @@ extern const struct sdw_master_ops amd_acp63_sdw_ops;
 void amd_acp63_sdw_irq_thread(struct amd_sdw_manager *amd_manager);
 void amd_acp63_sdw_update_slave_status_work(struct amd_sdw_manager *amd_manager);
 
+/* Cross-file prototypes: amd_acp7x_manager.c symbols used by amd_manager_common.c */
+void amd_acp7x_sdw_irq_thread(struct amd_sdw_manager *amd_manager);
+void amd_acp7x_sdw_update_slave_status_work(struct amd_sdw_manager *amd_manager);
+int amd_sdw_hw_init_ops_acp7x(struct amd_sdw_manager *amd_manager);
+extern const struct sdw_master_ops amd_acp7x_sdw_ops;
+extern const struct sdw_master_port_ops amd_acp7x_sdw_port_ops;
+
 #define AMD_SDW_HW_OPS(amd_manager, cb)	((amd_manager)->hw_ops->cb)
 
 /**
