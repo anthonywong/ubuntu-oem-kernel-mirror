@@ -8,7 +8,14 @@
 
 #include <linux/soundwire/sdw_amd.h>
 
-#define SDW_MANAGER_REG_OFFSET				0xc00
+/*
+ * Register offset between successive SoundWire manager instances.
+ * ACP7.0, ACP7.1, and ACP7.2 share the ACP6.3 IP base and use this
+ * same offset; the ACP63_ prefix denotes the shared base revision, not
+ * ACP6.3 exclusivity. A future revision with a different offset should
+ * define its own constant.
+ */
+#define ACP63_SDW_MANAGER_REG_OFFSET				0xc00
 #define AMD_SDW_DEFAULT_ROWS				50
 #define AMD_SDW_DEFAULT_COLUMNS				10
 #define ACP_SW0_WAKE_EN					0x0001458
