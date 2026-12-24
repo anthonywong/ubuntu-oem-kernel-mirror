@@ -1,7 +1,7 @@
 Source: SRCPKGNAME
 Section: devel
 Priority: optional
-Maintainer: Ubuntu Kernel Team <kernel-team@lists.ubuntu.com>
+Maintainer: Ubuntu Kernel Team <kernel-reviews@canonical.com>
 Rules-Requires-Root: no
 Standards-Version: 3.9.4.0
 Build-Depends:
