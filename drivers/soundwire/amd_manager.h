@@ -514,8 +514,6 @@ extern const struct sdw_master_ops amd_acp7x_sdw_ops;
 extern const struct sdw_master_port_ops amd_acp7x_sdw_port_ops;
 int amd_acp7x_sdw_compute_params(struct sdw_bus *bus, struct sdw_stream_runtime *stream);
 
-#define AMD_SDW_HW_OPS(amd_manager, cb)	((amd_manager)->hw_ops->cb)
-
 /**
  * struct amd_sdw_hw_ops - hardware-revision-specific SoundWire manager ops
  *
@@ -569,34 +567,34 @@ struct amd_sdw_hw_ops {
 static inline int acp_init_sdw_manager(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->init_sdw_manager)
-		return AMD_SDW_HW_OPS(amd_manager, init_sdw_manager)(amd_manager);
+		return amd_manager->hw_ops->init_sdw_manager(amd_manager);
 	return -EOPNOTSUPP;
 }
 
 static inline int acp_enable_sdw_manager(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->enable_sdw_manager)
-		return AMD_SDW_HW_OPS(amd_manager, enable_sdw_manager)(amd_manager);
+		return amd_manager->hw_ops->enable_sdw_manager(amd_manager);
 	return -EOPNOTSUPP;
 }
 
 static inline int acp_disable_sdw_manager(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->disable_sdw_manager)
-		return AMD_SDW_HW_OPS(amd_manager, disable_sdw_manager)(amd_manager);
+		return amd_manager->hw_ops->disable_sdw_manager(amd_manager);
 	return -EOPNOTSUPP;
 }
 
 static inline void acp_enable_sdw_interrupts(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->enable_sdw_interrupts)
-		AMD_SDW_HW_OPS(amd_manager, enable_sdw_interrupts)(amd_manager);
+		amd_manager->hw_ops->enable_sdw_interrupts(amd_manager);
 }
 
 static inline void acp_disable_sdw_interrupts(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->disable_sdw_interrupts) {
-		AMD_SDW_HW_OPS(amd_manager, disable_sdw_interrupts)(amd_manager);
+		amd_manager->hw_ops->disable_sdw_interrupts(amd_manager);
 		synchronize_hardirq(amd_manager->irq);
 	}
 }
@@ -604,29 +602,28 @@ static inline void acp_disable_sdw_interrupts(struct amd_sdw_manager *amd_manage
 static inline void acp_sdw_set_frameshape(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->set_frameshape)
-		AMD_SDW_HW_OPS(amd_manager, set_frameshape)(amd_manager);
+		amd_manager->hw_ops->set_frameshape(amd_manager);
 }
 
 static inline int acp_sdw_send_cmd_get_resp(struct amd_sdw_manager *amd_manager,
 					    u32 lower_data, u32 upper_data, u64 *response)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->send_cmd_get_resp)
-		return AMD_SDW_HW_OPS(amd_manager, send_cmd_get_resp)(amd_manager,
-								      lower_data, upper_data,
-								      response);
+		return amd_manager->hw_ops->send_cmd_get_resp(amd_manager,
+							      lower_data, upper_data, response);
 	return -EOPNOTSUPP;
 }
 
 static inline void acp_sdw_wake_enable(struct amd_sdw_manager *amd_manager, bool enable)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->wake_enable)
-		AMD_SDW_HW_OPS(amd_manager, wake_enable)(amd_manager, enable);
+		amd_manager->hw_ops->wake_enable(amd_manager, enable);
 }
 
 static inline int acp_sdw_host_wake_enable(struct amd_sdw_manager *amd_manager, bool enable)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->host_wake_enable)
-		return AMD_SDW_HW_OPS(amd_manager, host_wake_enable)(amd_manager, enable);
+		return amd_manager->hw_ops->host_wake_enable(amd_manager, enable);
 	return -EOPNOTSUPP;
 }
 
@@ -634,34 +631,34 @@ static inline int acp_sdw_set_device_state(struct amd_sdw_manager *amd_manager,
 					   u32 target_device_state)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->set_device_state)
-		return AMD_SDW_HW_OPS(amd_manager, set_device_state)(amd_manager,
-								      target_device_state);
+		return amd_manager->hw_ops->set_device_state(amd_manager,
+							     target_device_state);
 	return -EOPNOTSUPP;
 }
 
 static inline void acp_sdw_read_and_process_ping_status(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->read_and_process_ping_status)
-		AMD_SDW_HW_OPS(amd_manager, read_and_process_ping_status)(amd_manager);
+		amd_manager->hw_ops->read_and_process_ping_status(amd_manager);
 }
 
 static inline void acp_sdw_process_wake_event(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->process_wake_event)
-		AMD_SDW_HW_OPS(amd_manager, process_wake_event)(amd_manager);
+		amd_manager->hw_ops->process_wake_event(amd_manager);
 }
 
 static inline int acp_sdw_clk_init_ctrl(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->clk_init_ctrl)
-		return AMD_SDW_HW_OPS(amd_manager, clk_init_ctrl)(amd_manager);
+		return amd_manager->hw_ops->clk_init_ctrl(amd_manager);
 	return -EOPNOTSUPP;
 }
 
 static inline int acp_sdw_clock_stop_exit(struct amd_sdw_manager *amd_manager)
 {
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->clock_stop_exit)
-		return AMD_SDW_HW_OPS(amd_manager, clock_stop_exit)(amd_manager);
+		return amd_manager->hw_ops->clock_stop_exit(amd_manager);
 	return -EOPNOTSUPP;
 }
 
@@ -670,7 +667,7 @@ static inline int acp_sdw_suspend(struct device *dev)
 	struct amd_sdw_manager *amd_manager = dev_get_drvdata(dev);
 
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->suspend)
-		return AMD_SDW_HW_OPS(amd_manager, suspend)(amd_manager);
+		return amd_manager->hw_ops->suspend(amd_manager);
 	return -EOPNOTSUPP;
 }
 
@@ -679,7 +676,7 @@ static inline int acp_sdw_suspend_runtime(struct device *dev)
 	struct amd_sdw_manager *amd_manager = dev_get_drvdata(dev);
 
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->suspend_runtime)
-		return AMD_SDW_HW_OPS(amd_manager, suspend_runtime)(amd_manager);
+		return amd_manager->hw_ops->suspend_runtime(amd_manager);
 	return -EOPNOTSUPP;
 }
 
@@ -688,7 +685,7 @@ static inline int acp_sdw_resume_runtime(struct device *dev)
 	struct amd_sdw_manager *amd_manager = dev_get_drvdata(dev);
 
 	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->resume_runtime)
-		return AMD_SDW_HW_OPS(amd_manager, resume_runtime)(amd_manager);
+		return amd_manager->hw_ops->resume_runtime(amd_manager);
 	return -EOPNOTSUPP;
 }
 
