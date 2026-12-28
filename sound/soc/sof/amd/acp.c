@@ -721,6 +721,7 @@ static int sof_amd_check_and_handle_acp7x_sdw_wake_irq(struct snd_sof_dev *sdev)
 {
 	struct acp_dev_data *adata = sdev->pdata->hw_pdata;
 	const struct sof_amd_acp_desc *desc = get_chip_info(sdev->pdata);
+	unsigned long flags;
 	u32 ext_intr_stat1, sdw_pme_stat, sdw_wake_en;
 	u32 i;
 	bool sdw_wake_irq = false;
@@ -740,9 +741,11 @@ static int sof_amd_check_and_handle_acp7x_sdw_wake_irq(struct snd_sof_dev *sdev)
 
 		sdw_pme_stat = snd_sof_dsp_read(sdev, ACP_DSP_BAR, src->pme_sts_reg);
 		if (sdw_pme_stat) {
+			spin_lock_irqsave(&adata->acp_wake_lock, flags);
 			sdw_wake_en = snd_sof_dsp_read(sdev, ACP_DSP_BAR, ACP7X_SW_WAKE_EN);
 			sdw_wake_en &= ~src->wake_en_mask;
 			snd_sof_dsp_write(sdev, ACP_DSP_BAR, ACP7X_SW_WAKE_EN, sdw_wake_en);
+			spin_unlock_irqrestore(&adata->acp_wake_lock, flags);
 			snd_sof_dsp_write(sdev, ACP_DSP_BAR, src->pme_sts_reg, sdw_pme_stat);
 			woke = true;
 		}
@@ -1180,6 +1183,7 @@ static int amd_sof_sdw_probe(struct snd_sof_dev *sdev)
 	sdw_res.parent = sdev->dev;
 	sdw_res.dev = sdev->dev;
 	sdw_res.acp_lock = &acp_data->acp_lock;
+	sdw_res.acp_wake_lock = &acp_data->acp_wake_lock;
 	sdw_res.irq = sdev->ipc_irq;
 	sdw_res.count = acp_data->info.count;
 	sdw_res.link_mask = acp_data->info.link_mask;
@@ -1283,6 +1287,7 @@ int amd_sof_acp_probe(struct snd_sof_dev *sdev)
 	adata->subsystem_vendor = pci->subsystem_vendor;
 	adata->subsystem_device = pci->subsystem_device;
 	mutex_init(&adata->acp_lock);
+	spin_lock_init(&adata->acp_wake_lock);
 	init_completion(&adata->sha_dma_complete);
 	sdev->pdata->hw_pdata = adata;
 
@@ -1423,6 +1428,7 @@ int amd_sof_acp7x_probe(struct snd_sof_dev *sdev)
 	adata->subsystem_vendor = pci->subsystem_vendor;
 	adata->subsystem_device = pci->subsystem_device;
 	mutex_init(&adata->acp_lock);
+	spin_lock_init(&adata->acp_wake_lock);
 	init_completion(&adata->sha_dma_complete);
 	sdev->pdata->hw_pdata = adata;
 
@@ -1549,6 +1555,7 @@ static void handle_amd_sof_acp7x_sdw_pme_event(struct snd_sof_dev *sdev)
 {
 	struct acp_dev_data *adata;
 	struct amd_sdw_manager *amd_manager;
+	unsigned long flags;
 	u32 sdw_pme_stat, sdw_wake_en, pme_reg, wake_mask;
 	unsigned int instance;
 
@@ -1564,11 +1571,11 @@ static void handle_amd_sof_acp7x_sdw_pme_event(struct snd_sof_dev *sdev)
 		if (!sdw_pme_stat)
 			continue;
 
-		mutex_lock(&adata->acp_lock);
+		spin_lock_irqsave(&adata->acp_wake_lock, flags);
 		sdw_wake_en = snd_sof_dsp_read(sdev, ACP_DSP_BAR, ACP7X_SW_WAKE_EN);
 		sdw_wake_en &= ~wake_mask;
 		snd_sof_dsp_write(sdev, ACP_DSP_BAR, ACP7X_SW_WAKE_EN, sdw_wake_en);
-		mutex_unlock(&adata->acp_lock);
+		spin_unlock_irqrestore(&adata->acp_wake_lock, flags);
 		snd_sof_dsp_write(sdev, ACP_DSP_BAR, pme_reg, sdw_pme_stat);
 
 		if (!adata->sdw->pdev[instance])

@@ -8,6 +8,7 @@
 
 #include <linux/acpi.h>
 #include <linux/soundwire/sdw.h>
+#include <linux/spinlock.h>
 
 /* AMD pm_runtime quirk definitions */
 
@@ -47,6 +48,8 @@ struct acp_sdw_pdata {
 	int irq;
 	/* mutex to protect acp common register access */
 	struct mutex *acp_sdw_lock;
+	/* Protect ACP7x SW_WAKE_EN against concurrent IRQ and PM updates. */
+	spinlock_t *acp_wake_lock;
 };
 
 /**
@@ -76,6 +79,7 @@ struct amd_sdw_hw_ops;
  * @amd_sdw_irq_thread: SoundWire manager irq workqueue
  * @amd_sdw_work: peripheral status work queue
  * @acp_sdw_lock: mutex to protect acp share register access
+ * @acp_wake_lock: spinlock protecting ACP7x shared wake register
  * @irq: parent ACP interrupt
  * @status: peripheral devices status array
  * @num_din_ports: number of input ports
@@ -122,6 +126,8 @@ struct amd_sdw_manager {
 	struct work_struct amd_sdw_work;
 	/* mutex to protect acp common register access */
 	struct mutex *acp_sdw_lock;
+	/* Protect ACP7x SW_WAKE_EN against concurrent IRQ and PM updates. */
+	spinlock_t *acp_wake_lock;
 	int irq;
 
 	enum sdw_slave_status status[SDW_MAX_DEVICES + 1];
@@ -193,6 +199,7 @@ struct sdw_amd_ctx {
  * @parent: parent device
  * @dev: device implementing hwparams and free callbacks
  * @acp_lock: mutex protecting acp common registers access
+ * @acp_wake_lock: spinlock protecting ACP7x shared wake register
  * @irq: parent ACP interrupt
  */
 struct sdw_amd_res {
@@ -208,6 +215,8 @@ struct sdw_amd_res {
 	struct device *dev;
 	/* use to protect acp common registers access */
 	struct mutex *acp_lock;
+	/* Protect ACP7x SW_WAKE_EN against concurrent IRQ and PM updates. */
+	spinlock_t *acp_wake_lock;
 };
 
 int sdw_amd_probe(struct sdw_amd_res *res, struct sdw_amd_ctx **ctx);

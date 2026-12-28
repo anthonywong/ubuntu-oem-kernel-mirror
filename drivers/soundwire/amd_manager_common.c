@@ -568,6 +568,7 @@ int amd_sdw_manager_start(struct amd_sdw_manager *amd_manager)
  */
 int amd_sdw_clock_stop(struct amd_sdw_manager *amd_manager)
 {
+	unsigned long flags;
 	u32 clk_resume_ctrl, val, wake_en;
 	int ret;
 
@@ -619,11 +620,11 @@ int amd_sdw_clock_stop(struct amd_sdw_manager *amd_manager)
 		case ACP7B_PCI_REV_ID:
 		case ACP7E_PCI_REV_ID:
 		case ACP7F_PCI_REV_ID:
-			mutex_lock(amd_manager->acp_sdw_lock);
+			spin_lock_irqsave(amd_manager->acp_wake_lock, flags);
 			wake_en = readl(amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
 			wake_en |= BIT(amd_manager->instance);
 			writel(wake_en, amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
-			mutex_unlock(amd_manager->acp_sdw_lock);
+			spin_unlock_irqrestore(amd_manager->acp_wake_lock, flags);
 			break;
 		default:
 			dev_err(amd_manager->dev, "unexpected acp_rev 0x%x\n",
@@ -767,6 +768,7 @@ static int amd_sdw_manager_probe(struct platform_device *pdev)
 	amd_manager->ping_slave_stat = U32_MAX;
 	amd_manager->instance = pdata->instance;
 	amd_manager->acp_sdw_lock = pdata->acp_sdw_lock;
+	amd_manager->acp_wake_lock = pdata->acp_wake_lock;
 	amd_manager->irq = pdata->irq;
 	amd_manager->acp_rev = pdata->acp_rev;
 	amd_manager->dev = dev;

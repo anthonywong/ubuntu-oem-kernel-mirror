@@ -516,6 +516,7 @@ update_status:
 
 static void amd_acp7x_sdw_process_wake_event(struct amd_sdw_manager *amd_manager)
 {
+	unsigned long flags;
 	u32 wake_en, wake_en_mask;
 
 	pm_request_resume(amd_manager->dev);
@@ -535,11 +536,11 @@ static void amd_acp7x_sdw_process_wake_event(struct amd_sdw_manager *amd_manager
 	default:
 		return;
 	}
-	mutex_lock(amd_manager->acp_sdw_lock);
+	spin_lock_irqsave(amd_manager->acp_wake_lock, flags);
 	wake_en = readl(amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
 	wake_en &= ~wake_en_mask;
 	writel(wake_en, amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
-	mutex_unlock(amd_manager->acp_sdw_lock);
+	spin_unlock_irqrestore(amd_manager->acp_wake_lock, flags);
 }
 
 void amd_acp7x_sdw_irq_thread(struct amd_sdw_manager *amd_manager)
@@ -721,6 +722,7 @@ static int amd_acp7x_sdw_suspend_runtime(struct amd_sdw_manager *amd_manager)
 static int amd_acp7x_sdw_resume_runtime(struct amd_sdw_manager *amd_manager)
 {
 	struct sdw_bus *bus = &amd_manager->bus;
+	unsigned long flags;
 	u32 wake_en;
 	int ret;
 
@@ -737,11 +739,11 @@ static int amd_acp7x_sdw_resume_runtime(struct amd_sdw_manager *amd_manager)
 		if (ret)
 			return ret;
 	} else if (amd_manager->power_mode_mask & AMD_SDW_POWER_OFF_MODE) {
-		mutex_lock(amd_manager->acp_sdw_lock);
+		spin_lock_irqsave(amd_manager->acp_wake_lock, flags);
 		wake_en = readl(amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
 		wake_en &= ~BIT(amd_manager->instance);
 		writel(wake_en, amd_manager->acp_mmio + ACP7X_SW_WAKE_EN);
-		mutex_unlock(amd_manager->acp_sdw_lock);
+		spin_unlock_irqrestore(amd_manager->acp_wake_lock, flags);
 		ret = amd_sdw_host_wake_enable_by_rev(amd_manager, false);
 		if (ret)
 			return ret;
