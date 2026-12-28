@@ -26,7 +26,7 @@ static void handle_acp70_sdw_wake_event(struct acp63_dev_data *adata)
 	struct amd_sdw_manager *amd_manager;
 
 	if (adata->acp70_sdw0_wake_event) {
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[0]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[0]->dev);
 			if (amd_manager)
 				pm_request_resume(amd_manager->dev);
@@ -35,7 +35,7 @@ static void handle_acp70_sdw_wake_event(struct acp63_dev_data *adata)
 	}
 
 	if (adata->acp70_sdw1_wake_event) {
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[1]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[1]->dev);
 			if (amd_manager)
 				pm_request_resume(amd_manager->dev);
@@ -213,9 +213,9 @@ static irqreturn_t acp63_irq_handler(int irq, void *dev_id)
 	ext_intr_stat = readl(adata->acp63_base + ACP_EXTERNAL_INTR_STAT);
 	if (ext_intr_stat & ACP_SDW0_STAT) {
 		writel(ACP_SDW0_STAT, adata->acp63_base + ACP_EXTERNAL_INTR_STAT);
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[0]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[0]->dev);
-			if (amd_manager && amd_manager->interrupt_enabled)
+			if (amd_manager && READ_ONCE(amd_manager->interrupt_enabled))
 				schedule_work(&amd_manager->amd_sdw_irq_thread);
 		}
 		irq_flag = 1;
@@ -224,9 +224,9 @@ static irqreturn_t acp63_irq_handler(int irq, void *dev_id)
 	ext_intr_stat1 = readl(adata->acp63_base + ACP_EXTERNAL_INTR_STAT1);
 	if (ext_intr_stat1 & ACP_SDW1_STAT) {
 		writel(ACP_SDW1_STAT, adata->acp63_base + ACP_EXTERNAL_INTR_STAT1);
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[1]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[1]->dev);
-			if (amd_manager && amd_manager->interrupt_enabled)
+			if (amd_manager && READ_ONCE(amd_manager->interrupt_enabled))
 				schedule_work(&amd_manager->amd_sdw_irq_thread);
 		}
 		irq_flag = 1;
@@ -295,6 +295,7 @@ static int amd_sdw_probe(struct device *dev)
 	sdw_res.parent = dev;
 	sdw_res.dev = dev;
 	sdw_res.acp_lock = &acp_data->acp_lock;
+	sdw_res.irq = to_pci_dev(dev)->irq;
 	sdw_res.count = acp_data->info.count;
 	sdw_res.mmio_base = acp_data->acp63_base;
 	sdw_res.acp_rev = acp_data->acp_rev;

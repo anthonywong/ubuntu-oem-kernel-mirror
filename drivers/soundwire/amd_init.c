@@ -10,6 +10,7 @@
 #include <linux/acpi.h>
 #include <linux/cleanup.h>
 #include <linux/export.h>
+#include <linux/interrupt.h>
 #include <linux/io.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
@@ -537,6 +538,7 @@ static struct sdw_amd_ctx *sdw_amd_probe_controller(struct sdw_amd_res *res)
 		sdw_pdata[index].instance = index;
 		sdw_pdata[index].acp_sdw_lock = res->acp_lock;
 		sdw_pdata[index].acp_rev = res->acp_rev;
+		sdw_pdata[index].irq = res->irq;
 		pdevinfo[index].name = "amd_sdw_manager";
 		pdevinfo[index].id = index;
 		pdevinfo[index].parent = res->parent;
@@ -598,10 +600,12 @@ int sdw_amd_probe(struct sdw_amd_res *res, struct sdw_amd_ctx **sdw_ctx)
 	if (!ctx)
 		return -ENODEV;
 
-	*sdw_ctx = ctx;
+	WRITE_ONCE(*sdw_ctx, ctx);
 	ret = sdw_amd_startup(ctx);
 	if (ret) {
-		*sdw_ctx = NULL;
+		disable_irq(res->irq);
+		WRITE_ONCE(*sdw_ctx, NULL);
+		enable_irq(res->irq);
 		sdw_amd_exit(ctx);
 		return ret;
 	}

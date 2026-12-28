@@ -6,6 +6,7 @@
 #ifndef __AMD_MANAGER_H
 #define __AMD_MANAGER_H
 
+#include <linux/interrupt.h>
 #include <linux/soundwire/sdw_amd.h>
 
 /*
@@ -594,8 +595,10 @@ static inline void acp_enable_sdw_interrupts(struct amd_sdw_manager *amd_manager
 
 static inline void acp_disable_sdw_interrupts(struct amd_sdw_manager *amd_manager)
 {
-	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->disable_sdw_interrupts)
+	if (amd_manager && amd_manager->hw_ops && amd_manager->hw_ops->disable_sdw_interrupts) {
 		AMD_SDW_HW_OPS(amd_manager, disable_sdw_interrupts)(amd_manager);
+		synchronize_hardirq(amd_manager->irq);
+	}
 }
 
 static inline void acp_sdw_set_frameshape(struct amd_sdw_manager *amd_manager)

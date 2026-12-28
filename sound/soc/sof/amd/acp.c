@@ -478,7 +478,7 @@ static void amd_sof_handle_acp70_sdw_wake_event(struct acp_dev_data *adata)
 	struct amd_sdw_manager *amd_manager;
 
 	if (adata->acp70_sdw0_wake_event) {
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[0]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[0]->dev);
 			if (amd_manager)
 				pm_request_resume(amd_manager->dev);
@@ -487,7 +487,7 @@ static void amd_sof_handle_acp70_sdw_wake_event(struct acp_dev_data *adata)
 	}
 
 	if (adata->acp70_sdw1_wake_event) {
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[1]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[1]->dev);
 			if (amd_manager)
 				pm_request_resume(amd_manager->dev);
@@ -584,9 +584,9 @@ static irqreturn_t acp_irq_handler(int irq, void *dev_id)
 	val = snd_sof_dsp_read(sdev, ACP_DSP_BAR, desc->ext_intr_stat);
 	if (val & ACP_SDW0_IRQ_MASK) {
 		snd_sof_dsp_write(sdev, ACP_DSP_BAR, desc->ext_intr_stat, ACP_SDW0_IRQ_MASK);
-		if (adata->sdw) {
+		if (adata->sdw && adata->sdw->pdev[0]) {
 			amd_manager = dev_get_drvdata(&adata->sdw->pdev[0]->dev);
-			if (amd_manager && amd_manager->interrupt_enabled)
+			if (amd_manager && READ_ONCE(amd_manager->interrupt_enabled))
 				schedule_work(&amd_manager->amd_sdw_irq_thread);
 		}
 		irq_flag = 1;
@@ -616,9 +616,9 @@ static irqreturn_t acp_irq_handler(int irq, void *dev_id)
 		if (val & ACP_SDW1_IRQ_MASK) {
 			snd_sof_dsp_write(sdev, ACP_DSP_BAR, desc->ext_intr_stat1,
 					  ACP_SDW1_IRQ_MASK);
-			if (adata->sdw) {
+			if (adata->sdw && adata->sdw->pdev[1]) {
 				amd_manager = dev_get_drvdata(&adata->sdw->pdev[1]->dev);
-				if (amd_manager && amd_manager->interrupt_enabled)
+				if (amd_manager && READ_ONCE(amd_manager->interrupt_enabled))
 					schedule_work(&amd_manager->amd_sdw_irq_thread);
 			}
 			irq_flag = 1;
@@ -777,7 +777,7 @@ static void sof_acp7x_handle_sdw_manager_irq(struct snd_sof_dev *sdev,
 		if (!adata->sdw->pdev[instance])
 			return;
 		amd_manager = dev_get_drvdata(&adata->sdw->pdev[instance]->dev);
-		if (amd_manager)
+		if (amd_manager && READ_ONCE(amd_manager->interrupt_enabled))
 			schedule_work(&amd_manager->amd_sdw_irq_thread);
 	}
 }
@@ -1180,6 +1180,7 @@ static int amd_sof_sdw_probe(struct snd_sof_dev *sdev)
 	sdw_res.parent = sdev->dev;
 	sdw_res.dev = sdev->dev;
 	sdw_res.acp_lock = &acp_data->acp_lock;
+	sdw_res.irq = sdev->ipc_irq;
 	sdw_res.count = acp_data->info.count;
 	sdw_res.link_mask = acp_data->info.link_mask;
 	sdw_res.mmio_base = sdev->bar[ACP_DSP_BAR];

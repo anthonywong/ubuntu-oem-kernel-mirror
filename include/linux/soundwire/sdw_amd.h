@@ -44,6 +44,7 @@ struct acp_sdw_pdata {
 	void __iomem *mmio_base;
 	u16 instance;
 	u32 acp_rev;
+	int irq;
 	/* mutex to protect acp common register access */
 	struct mutex *acp_sdw_lock;
 };
@@ -75,6 +76,7 @@ struct amd_sdw_hw_ops;
  * @amd_sdw_irq_thread: SoundWire manager irq workqueue
  * @amd_sdw_work: peripheral status work queue
  * @acp_sdw_lock: mutex to protect acp share register access
+ * @irq: parent ACP interrupt
  * @status: peripheral devices status array
  * @num_din_ports: number of input ports
  * @num_dout_ports: number of output ports
@@ -120,6 +122,7 @@ struct amd_sdw_manager {
 	struct work_struct amd_sdw_work;
 	/* mutex to protect acp common register access */
 	struct mutex *acp_sdw_lock;
+	int irq;
 
 	enum sdw_slave_status status[SDW_MAX_DEVICES + 1];
 
@@ -190,6 +193,7 @@ struct sdw_amd_ctx {
  * @parent: parent device
  * @dev: device implementing hwparams and free callbacks
  * @acp_lock: mutex protecting acp common registers access
+ * @irq: parent ACP interrupt
  */
 struct sdw_amd_res {
 	u32 acp_rev;
@@ -197,6 +201,7 @@ struct sdw_amd_res {
 	u32 reg_range;
 	u32 link_mask;
 	int count;
+	int irq;
 	void __iomem *mmio_base;
 	acpi_handle handle;
 	struct device *parent;

@@ -767,6 +767,7 @@ static int amd_sdw_manager_probe(struct platform_device *pdev)
 	amd_manager->ping_slave_stat = U32_MAX;
 	amd_manager->instance = pdata->instance;
 	amd_manager->acp_sdw_lock = pdata->acp_sdw_lock;
+	amd_manager->irq = pdata->irq;
 	amd_manager->acp_rev = pdata->acp_rev;
 	amd_manager->dev = dev;
 	amd_manager->bus.clk_stop_timeout = 200;
