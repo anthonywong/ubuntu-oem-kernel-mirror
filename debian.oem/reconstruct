@@ -35,6 +35,7 @@ chmod +x 'tools/testing/selftests/ublk/test_generic_18.sh'
 rm -f 'drivers/ata/sata_inic162x.c'
 rm -f 'drivers/bluetooth/btusb.c'
 rm -f 'drivers/gpu/drm/panfrost/panfrost_drv.h'
+rm -f 'drivers/soundwire/amd_manager.c'
 rm -f 'include/net/phy/realtek_phy.h'
 rm -f 'sound/soc/sdca/sdca_class.h'
 exit 0
